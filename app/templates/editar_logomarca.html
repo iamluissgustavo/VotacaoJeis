@@ -1,0 +1,229 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Logomarca - Sistema de Votação</title>
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/editar_logomarca.css' %}">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo-container">
+            <div class="logo-placeholder"> <img width="35px" src="{% static 'images/logosesidesenho.jpg' %}"
+                    alt="logodesenho"></div>
+            <h1>Sistema de Votação</h1>
+        </div>
+        <div class="nav-actions">
+            <a href="{% url 'index' %}" class="nav-link secondary">← Voltar</a>
+            <a href="{% url 'dashboard' %}" class="nav-link primary">📊 Dashboard</a>
+            <a href="{% url 'sair' %}" class="nav-link danger">Sair</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="form-section">
+            <h1 class="form-title">Editar Logomarca</h1>
+
+            <!-- Current Logo Display -->
+            <div class="current-logo-section">
+                <h3 class="current-logo-title">📸 Logomarca Atual</h3>
+                <img src="{{ logomarca.imagem.url }}" alt="{{ logomarca.nome }}" class="current-logo-img">
+                <div class="current-logo-info">
+                    <div class="current-logo-name">{{ logomarca.nome }}</div>
+                    <div class="current-logo-desc">{{ logomarca.descricao }}</div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            {% if error %}
+            <div class="error-message">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" id="editLogoForm">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="nome">Nome da Logomarca:</label>
+                    <input type="text" id="nome" name="nome" value="{{ logomarca.nome }}" required
+                        placeholder="Digite o nome da logomarca">
+                </div>
+
+                <div class="form-group">
+                    <label for="imagem">Nova Imagem (opcional):</label>
+                    <div class="file-input-container">
+                        <input type="file" id="imagem" name="imagem" class="file-input" accept="image/*">
+                        <label for="imagem" class="file-input-label" id="fileLabel">
+                            <span class="file-icon">🔄</span>
+                            <span>Clique para trocar a imagem ou arraste uma nova aqui</span>
+                        </label>
+                    </div>
+                    <div class="file-note">
+                        <strong>Nota:</strong> Deixe em branco para manter a imagem atual
+                    </div>
+                    <div class="new-image-preview" id="newImagePreview">
+                        <img id="newPreviewImg" src="" alt="Nova imagem">
+                        <span class="new-image-preview-label">Nova imagem selecionada</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="descricao">Descrição:</label>
+                    <textarea id="descricao" name="descricao" required
+                        placeholder="Descreva a logomarca, sua inspiração ou significado...">{{ logomarca.descricao }}</textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-save">💾 Salvar Alterações</button>
+                    <a href="{% url 'index' %}" class="btn btn-cancel">❌ Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2025 Sistema de Votação - JEIS</p>
+    </footer>
+
+    <script>
+        const fileInput = document.getElementById('imagem');
+        const fileLabel = document.getElementById('fileLabel');
+        const newImagePreview = document.getElementById('newImagePreview');
+        const newPreviewImg = document.getElementById('newPreviewImg');
+
+        // Handle file selection
+        fileInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Update label
+                fileLabel.classList.add('has-file');
+                fileLabel.innerHTML = `
+                    <span class="file-icon">✅</span>
+                    <span>Nova imagem selecionada: ${file.name}</span>
+                `;
+
+                // Show preview
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    newPreviewImg.src = e.target.result;
+                    newImagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // Reset if no file
+                fileLabel.classList.remove('has-file');
+                fileLabel.innerHTML = `
+                    <span class="file-icon">🔄</span>
+                    <span>Clique para trocar a imagem ou arraste uma nova aqui</span>
+                `;
+                newImagePreview.style.display = 'none';
+            }
+        });
+
+        // Handle drag and drop
+        const fileInputContainer = document.querySelector('.file-input-container');
+
+        ['dragenter', 'dragover', 'drayleave', 'drop'].forEach(eventName => {
+            fileInputContainer.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileInputContainer.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileInputContainer.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            fileLabel.style.borderColor = '#2E8B8B';
+            fileLabel.style.backgroundColor = '#e6fffa';
+        }
+
+        function unhighlight() {
+            fileLabel.style.borderColor = '#cbd5e0';
+            fileLabel.style.backgroundColor = '#f8fafc';
+        }
+
+        fileInputContainer.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            fileInput.files = files;
+
+            // Trigger change event
+            const event = new Event('change', { bubbles: true });
+            fileInput.dispatchEvent(event);
+        }
+
+        // Form validation
+        document.getElementById('editLogoForm').addEventListener('submit', function (e) {
+            const nome = document.getElementById('nome').value.trim();
+            const descricao = document.getElementById('descricao').value.trim();
+
+            if (!nome || !descricao) {
+                e.preventDefault();
+                alert('Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+
+            // Check if new image is valid
+            const imagem = document.getElementById('imagem').files[0];
+            if (imagem && !imagem.type.startsWith('image/')) {
+                e.preventDefault();
+                alert('Por favor, selecione um arquivo de imagem válido.');
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = document.querySelector('.btn-save');
+            submitBtn.innerHTML = '⏳ Salvando...';
+            submitBtn.disabled = true;
+        });
+
+        // Confirm before leaving if changes were made
+        let formChanged = false;
+        const originalValues = {
+            nome: document.getElementById('nome').value,
+            descricao: document.getElementById('descricao').value
+        };
+
+        ['nome', 'descricao'].forEach(fieldId => {
+            document.getElementById(fieldId).addEventListener('input', function () {
+                formChanged = this.value !== originalValues[fieldId] || fileInput.files.length > 0;
+            });
+        });
+
+        fileInput.addEventListener('change', function () {
+            formChanged = true;
+        });
+
+        window.addEventListener('beforeunload', function (e) {
+            if (formChanged) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Remove beforeunload when form is submitted
+        document.getElementById('editLogoForm').addEventListener('submit', function () {
+            formChanged = false;
+        });
+    </script>
+</body>
+
+</html>

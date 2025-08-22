@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrar - Sistema de Votação</title>
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/entrar.css' %}">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo-container">
+            <div class="logo-placeholder"> <img width="35px" src="{% static 'images/logosesidesenho.jpg' %}"
+                    alt="logodesenho"></div>
+            <h1>Sistema de Votação</h1>
+        </div>
+        <div class="nav-actions">
+            <a href="{% url 'index' %}" class="nav-link secondary">← Voltar</a>
+            <a href="{% url 'registrar' %}" class="nav-link primary">Registrar</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="login-section">
+            <h1 class="login-title">Bem-vindo!</h1>
+            <p class="login-subtitle">Entre na sua conta para continuar</p>
+
+            <!-- Error Message -->
+            {% if error %}
+            <div class="error-message">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST" id="loginForm">
+                {% csrf_token %}
+
+                <div class="form-group with-icon username">
+                    <label for="username">Nome de Usuário:</label>
+                    <input type="text" id="username" name="username" required placeholder="Digite seu usuário">
+                </div>
+
+                <div class="form-group with-icon password">
+                    <label for="password">Senha:</label>
+                    <input type="password" id="password" name="password" required placeholder="Digite sua senha">
+                </div>
+
+                <button type="submit" class="login-btn" id="loginBtn">
+                    Entrar
+                </button>
+            </form>
+
+            <div class="register-link">
+                <p>Ainda não possui uma conta?</p>
+                <a href="{% url 'registrar' %}">Criar conta agora</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2025 Sistema de Votação - JEIS</p>
+    </footer>
+
+    <script>
+        // Animação de loading no botão
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            const btn = document.getElementById('loginBtn');
+            btn.classList.add('loading');
+            btn.textContent = 'Entrando...';
+        });
+
+        // Efeito de digitação suave nos inputs
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function () {
+                this.parentElement.style.transform = 'scale(1.02)';
+            });
+
+            input.addEventListener('blur', function () {
+                this.parentElement.style.transform = 'scale(1)';
+            });
+        });
+
+        // Animação de entrada dos elementos
+        window.addEventListener('load', function () {
+            document.querySelector('.login-section').style.animation = 'slideInUp 0.8s ease forwards';
+        });
+    </script>
+</body>
+
+</html>

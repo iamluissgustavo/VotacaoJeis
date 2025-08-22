@@ -1,0 +1,195 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema de Votação</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo-container">
+            <div class="logo-container">
+                <div class="logo-placeholder"> <img width="35px" src="{% static 'images/logosesidesenho.jpg' %}"
+                        alt="logodesenho"></div>
+                <h1>Sistema de Votação</h1>
+            </div>
+        </div>
+        <a href="{% url 'index' %}" class="nav-link">← Voltar</a>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        {% if error %}
+        <div class="error-message">
+            <p>{{ error }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Stats Cards -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-number">{{ quantidade_de_alunos|default:"0" }}</div>
+                <div class="stat-label">Total de Alunos Cadastrados</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ quantidade_de_votos|default:"0" }}</div>
+                <div class="stat-label">Total de Votos</div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section">
+            <h2 class="section-title">Ranking das Logos</h2>
+
+            {% if logomarcas %}
+            <!-- Top 3 Podium -->
+            <div class="podium">
+                {% for logomarca in logomarcas|slice:":3" %}
+                <div
+                    class="podium-place {% if forloop.counter == 1 %}first{% elif forloop.counter == 2 %}second{% elif forloop.counter == 3 %}third{% endif %}">
+                    <div class="place-number">{{ forloop.counter }}</div>
+                    <img src="{{ logomarca.imagem.url }}" alt="{{ logomarca.nome }}" class="logo-image"
+                        style="width: {% if forloop.counter == 1 %}200px{% elif forloop.counter == 2 %}150px{% else %}120px{% endif %}; height: auto;">
+                    <div class="logo-name">{{ logomarca.nome }}</div>
+                    <div class="vote-count">{{ logomarca.votos }} votos</div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Other Results -->
+            {% if logomarcas|length > 3 %}
+            <div class="other-results">
+                <h3>Outras Posições</h3>
+                <div class="result-grid">
+                    {% for logomarca in logomarcas|slice:"3:" %}
+                    <div class="result-item">
+                        <div style="font-weight: bold; color: #666; margin-bottom: 0.5rem;">{{ forloop.counter|add:3 }}º
+                        </div>
+                        <img src="{{ logomarca.imagem.url }}" alt="{{ logomarca.nome }}"
+                            style="width: 80px; height: auto;">
+                        <div class="logo-name">{{ logomarca.nome }}</div>
+                        <div class="vote-count">{{ logomarca.votos }} votos</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <p style="text-align: center; color: #666; font-size: 1.1rem;">Nenhuma logo foi cadastrada ainda.</p>
+            {% endif %}
+        </div>
+
+        <!-- Chart Section -->
+        <div class="chart-section">
+            <h2 class="section-title">Gráfico de Votos</h2>
+            <div class="chart-container">
+                <canvas id="votesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2025 Sistema de Votação - JEIS</p>
+    </footer>
+
+    <script>
+        // Chart.js implementation
+        document.addEventListener('DOMContentLoaded', function () {
+            const ctx = document.getElementById('votesChart').getContext('2d');
+
+            // Sample data - replace with Django template variables
+            const logoNames = [
+                {% for logomarca in logomarcas %}
+                    "{{ logomarca.nome }}"{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+            ];
+
+        const voteData = [
+            {% for logomarca in logomarcas %}
+                {{ logomarca.votos }}{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const colors = [
+            '#4CAF50', '#2E8B8B', '#FFC107', '#F44336',
+            '#9E9E9E', '#81C784', '#4DB6AC', '#FFB74D'
+        ];
+
+        const chartObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: logoNames,
+                    datasets: [{
+                    label: 'Número de Votos',
+                    data: voteData,
+                    backgroundColor: colors.slice(0, logoNames.length),
+                    borderColor: colors.slice(0, logoNames.length),
+                    borderWidth: 1,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#ddd',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                    }
+                    },
+                    scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                        color: 'rgba(0, 0, 0, 0.1)',
+                        },
+                        ticks: {
+                        stepSize: 1,
+                        color: '#666'
+                        }
+                    },
+                    x: {
+                        grid: {
+                        display: false,
+                        },
+                        ticks: {
+                        color: '#666'
+                        }
+                    }
+                    },
+                    animation: {
+                    duration: 2000,
+                    easing: 'easeInOutQuart'
+                    }
+                }
+                });
+                chartObserver.disconnect(); // Stop observing after creating the chart
+            }
+            });
+        });
+
+        chartObserver.observe(document.querySelector('.chart-container'));
+        });
+    </script>
+</body>
+
+</html>
